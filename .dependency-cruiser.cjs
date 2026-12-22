@@ -100,7 +100,7 @@ module.exports = {
       comment: "An import that does not resolve would pass every other rule.",
       severity: "error",
       from: {},
-      to: { couldNotResolve: true, pathNot: "^cloudflare:" },
+      to: { couldNotResolve: true },
     },
   ],
   options: {
@@ -108,7 +108,7 @@ module.exports = {
     tsPreCompilationDeps: true,
     doNotFollow: { path: "node_modules" },
     // Build output of this repo only: many npm packages also have a dist folder.
-    exclude: { path: "^(apps|modules)/.*/(dist|\\.wrangler)/" },
+    exclude: { path: "^(apps|modules)/.*/dist/" },
     enhancedResolveOptions: { exportsFields: ["exports"], conditionNames: ["import", "types"] },
     // The "@/" imports of the web app.
     webpackConfig: { fileName: ".dependency-cruiser.resolve.cjs" },

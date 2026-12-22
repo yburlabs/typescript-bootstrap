@@ -17,6 +17,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Health'
+        default:
+          description: An unexpected error response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
 components:
   schemas:
     Health:
@@ -29,3 +35,12 @@ components:
           enum:
             - ok
       description: The state of the API.
+    Problem:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: What went wrong, for the caller.
+      description: The body of every error answer.

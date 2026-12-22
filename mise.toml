@@ -2,7 +2,6 @@ min_version = "2026.12.5"
 
 [tools]
 actionlint = "1.7.12"
-biome = "2.6.11"
 "github:agent-sh/agnix" = "0.66.2"
 "github:mongodb/kingfisher" = "2.23.0"
 lychee = "0.24.2"
@@ -26,8 +25,12 @@ zizmor = "1.33.1"
 description = "Install the npm packages of the lockfile"
 run = "pnpm install --frozen-lockfile"
 
+[tasks.start]
+description = "Build the web app, then run the API with it as in production (:3000)"
+run = ["pnpm --filter @app/web run build", "pnpm --filter @app/api run start"]
+
 [tasks.dev]
-description = "Run the API (:8787) and the web app (:5173) with hot reload"
+description = "Run the API (:3000) and the web app (:5173) with hot reload"
 run = "pnpm --recursive --parallel run dev"
 
 # ---------------------------------------------------------------- check
@@ -120,12 +123,8 @@ description = "Run the tests with a line-coverage gate (Vitest)"
 run = "pnpm exec vitest run --coverage"
 
 [tasks."check:build"]
-description = "Build the web app and the production worker, without a deploy (Vite, Wrangler)"
-env = { WRANGLER_HIDE_BANNER = "true", WRANGLER_SEND_METRICS = "false" }
-run = [
-  "pnpm --filter @app/web run build",
-  "pnpm --filter @app/api exec wrangler deploy --dry-run --env production --outdir dist",
-]
+description = "Build the web app (Vite)"
+run = "pnpm --filter @app/web run build"
 
 [tasks."check:generated"]
 description = "Check that the generated API code matches specs/ (TypeSpec, Orval)"
@@ -210,7 +209,14 @@ run = '''
 set -eu
 root="${GENERATE_ROOT:-.}"
 pnpm exec tsp compile "$root/specs" --config specs/tspconfig.yaml --output-dir "$root/specs"
+# Orval checks the body of a 200 only, so another success body would reach the caller unchecked.
+if grep -nE "^ +'2(0[1235-9]|[1-9][0-9])':" "$root/specs/openapi.yaml" >&2; then
+  echo "a success answer must be a 200, or a 204 with no body → .claude/rules/api.md" >&2
+  exit 1
+fi
 pnpm exec orval
+# Orval always writes its own validator, which answers a fault of the API with a 400.
+echo 'export { zValidator } from "../validator.ts";' >"$root/apps/api/src/generated/api.validator.ts"
 pnpm exec oxfmt --config .oxfmtrc.jsonc "$root/apps/api/src/handlers"
 '''
 

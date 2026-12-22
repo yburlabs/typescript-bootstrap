@@ -19,3 +19,11 @@ export interface Health {
   status: HealthStatus;
 }
 
+/**
+ * The body of every error answer.
+ */
+export interface Problem {
+  /** What went wrong, for the caller. */
+  message: string;
+}
+

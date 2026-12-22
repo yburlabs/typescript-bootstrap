@@ -17,9 +17,7 @@ Run these steps from the `typescript-bootstrap` folder.
    public. These are business decisions.
 2. Run `./bin/mise exec -- copier copy --vcs-ref HEAD
    gh:yburlabs/typescript-bootstrap ../<name>`.
-3. In `../<name>`, set the title in `CLAUDE.md` to the repo name. Set both
-   `name` values in `apps/api/wrangler.toml` to it too: a worker with the
-   same name in the Cloudflare account would be overwritten.
+3. In `../<name>`, set the title in `CLAUDE.md` to the repo name.
 4. Run `git init -b main`, `mise trust`, `./bin/mise install` and
    `mise run setup`.
 5. Run `mise run check`. Fix every failure before you go on.

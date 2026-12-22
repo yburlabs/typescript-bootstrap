@@ -8,8 +8,7 @@ export default defineConfig({
       { test: { name: "modules", environment: "node", include: ["modules/*/*/src/**/*.test.ts"] } },
     ],
     coverage: {
-      // The v8 provider does not run inside workerd.
-      provider: "istanbul",
+      provider: "v8",
       reporter: ["text"],
       include: ["apps/*/src/**/*.{ts,tsx}", "modules/*/*/src/**/*.ts"],
       // A main file only starts the app.

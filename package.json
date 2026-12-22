@@ -3,12 +3,11 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "catalog:",
     "@types/node": "catalog:",
     "@typespec/compiler": "catalog:",
     "@typespec/http": "catalog:",
     "@typespec/openapi3": "catalog:",
-    "@vitest/coverage-istanbul": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
     "dependency-cruiser": "catalog:",
     "eslint-plugin-better-tailwindcss": "catalog:",
     "knip": "catalog:",
