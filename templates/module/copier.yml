@@ -1,0 +1,21 @@
+# The packages of one business module, copied to modules/<name>/.
+# Run it with `mise run new:module`. Rules: .claude/skills/new-module/SKILL.md.
+
+_min_copier_version: "9.19.1"
+# The outer template renders .jinja files, so this one needs another suffix.
+_templates_suffix: .tmpl
+_exclude:
+  - copier.yml
+  - "{% if not adapters %}adapters{% endif %}"
+
+name:
+  type: str
+  validator: >-
+    {% if not (name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
+    The name must be lowercase kebab-case, such as order-book.
+    {% elif name | regex_search('-(contract|adapters)$') %}
+    The name cannot end in -contract or -adapters.
+    {% endif %}
+
+adapters:
+  type: bool

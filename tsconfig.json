@@ -1,0 +1,7 @@
+{
+  // The root configs, and the tests of the modules: a pure package leaves its tests out,
+  // because Vitest brings the Node types with it.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["*.ts", "modules/*/*/src/**/*.test.ts"]
+}

@@ -1,0 +1,345 @@
+min_version = "2026.12.5"
+
+[tools]
+actionlint = "1.7.12"
+biome = "2.6.11"
+"github:agent-sh/agnix" = "0.66.2"
+"github:mongodb/kingfisher" = "2.23.0"
+lychee = "0.24.2"
+node = "26.15.1"
+osv-scanner = "2.8.0"
+pnpm = "12.30.1"
+# The only maintained tool with a 3-way template update. mise installs it
+# with uv, so uv comes first.
+uv = "0.14.0"
+"pypi:copier" = "9.19.1"
+rumdl = "0.4.3"
+# actionlint runs it on the shell code in workflows.
+shellcheck = "0.12.0"
+tombi = "1.12.1"
+typos = "1.53.0"
+zizmor = "1.33.1"
+
+# ---------------------------------------------------------------- setup
+
+[tasks.setup]
+description = "Install the npm packages of the lockfile"
+run = "pnpm install --frozen-lockfile"
+
+[tasks.dev]
+description = "Run the API (:8787) and the web app (:5173) with hot reload"
+run = "pnpm --recursive --parallel run dev"
+
+# ---------------------------------------------------------------- check
+# Every check fails on any finding, warnings included.
+
+[tasks.check]
+description = "Run every check"
+# One failing check must not cancel the others, so one run shows every failure.
+# summary: one line for each check that passes, full output for a check that fails.
+# check:** also matches names with more colons, such as check:web:styles.
+run = "./bin/mise run --continue-on-error --output summary 'check:**'"
+
+[tasks."check:md"]
+description = "Lint and format-check Markdown (rumdl)"
+run = "rumdl check --no-cache --deny-config-warnings ."
+
+[tasks."check:agents"]
+description = "Validate CLAUDE.md and .claude/ (agnix)"
+run = "agnix --strict --ignore-inline-suppressions --target claude-code ."
+
+[tasks."check:toml"]
+description = "Lint and format-check TOML (tombi)"
+run = ["tombi lint --error-on-warnings", "tombi format --check --error-on-warnings"]
+
+[tasks."check:fmt"]
+description = "Check the format of TypeScript, CSS, HTML, JSON and YAML (oxfmt)"
+run = "pnpm exec oxfmt --check ."
+
+[tasks."check:typos"]
+description = "Check spelling (typos)"
+# --hidden also reads .git, and its compressed objects look like typos.
+run = "typos --hidden --exclude .git --exclude bin/mise --exclude pnpm-lock.yaml"
+
+[tasks."check:links"]
+description = "Check the links between files and headings in Markdown (lychee)"
+# --offline: a check must not fail because another site is down.
+run = "lychee --offline --include-fragments --no-progress --hidden --exclude-path node_modules ."
+
+[tasks."check:actions"]
+description = "Audit GitHub Actions workflows for security problems (zizmor)"
+run = "zizmor --offline ."
+
+[tasks."check:workflows"]
+description = "Check GitHub Actions workflows for errors (actionlint, shellcheck)"
+run = "actionlint"
+
+[tasks."check:secrets"]
+description = "Scan files and all git history for secrets (kingfisher)"
+# --no-validate: never send a found secret to its provider's API to test it.
+run = "kingfisher scan . --no-validate --no-update-check --quiet"
+
+[tasks."check:audit"]
+description = "Scan npm dependencies for known vulnerabilities (osv-scanner)"
+run = "osv-scanner scan source --lockfile pnpm-lock.yaml"
+
+[tasks."check:licenses"]
+description = "Check that every shipped npm package has a permissive license (pnpm)"
+# --prod: a build tool is not shipped, so its license does not matter. A package
+# under any other license needs a business decision before it comes in.
+run = '''
+set -eu
+licenses=$(pnpm licenses list --recursive --prod --json | node -p 'Object.keys(JSON.parse(fs.readFileSync(0, "utf8"))).join("\n")')
+if echo "$licenses" | grep -vxE 'MIT|ISC|Apache-2\.0|BSD-2-Clause|BSD-3-Clause|0BSD'; then
+  echo "a shipped package has a license above that the policy does not allow → pnpm licenses list --recursive --prod" >&2
+  exit 1
+fi
+'''
+
+[tasks."check:types"]
+description = "Check the types of every package (tsc)"
+# Each package has its own tsconfig.json, so a new module needs no edit here.
+run = "pnpm --recursive --include-workspace-root exec tsc"
+
+[tasks."check:lint"]
+description = "Lint TypeScript, with type information, and the web style (oxlint)"
+run = "pnpm exec oxlint"
+
+[tasks."check:arch"]
+description = "Check which code may import which (dependency-cruiser)"
+# Rules in .dependency-cruiser.cjs.
+# An app repo has no modules folder before its first module.
+run = "pnpm exec depcruise apps $(ls -d modules 2>/dev/null)"
+
+[tasks."check:unused"]
+description = "Find unused files, exports and dependencies (knip)"
+run = "pnpm exec knip --treat-config-hints-as-errors"
+
+[tasks."check:test"]
+description = "Run the tests with a line-coverage gate (Vitest)"
+run = "pnpm exec vitest run --coverage"
+
+[tasks."check:build"]
+description = "Build the web app and the production worker, without a deploy (Vite, Wrangler)"
+env = { WRANGLER_HIDE_BANNER = "true", WRANGLER_SEND_METRICS = "false" }
+run = [
+  "pnpm --filter @app/web run build",
+  "pnpm --filter @app/api exec wrangler deploy --dry-run --env production --outdir dist",
+]
+
+[tasks."check:generated"]
+description = "Check that the generated API code matches specs/ (TypeSpec, Orval)"
+# It generates in a copy, so it changes no file that another check reads.
+run = '''
+set -eu
+copy=$(mktemp -d)
+trap 'rm -rf "$copy"' EXIT
+mkdir -p "$copy/apps/api/src" "$copy/apps/web/src"
+# TypeSpec finds its libraries next to the specs.
+ln -s "$PWD/node_modules" "$copy/node_modules"
+cp -R specs "$copy/specs"
+cp -R apps/api/src/handlers "$copy/apps/api/src/handlers"
+GENERATE_ROOT="$copy" ./bin/mise run generate >/dev/null
+for path in specs/openapi.yaml apps/api/src/generated apps/api/src/handlers apps/web/src/generated; do
+  diff -r "$path" "$copy/$path" || {
+    echo "$path does not match specs/ → run: mise run generate" >&2
+    exit 1
+  }
+done
+'''
+
+[tasks."check:mise"]
+description = "Check bin/mise is unedited and min_version matches its pin"
+run = '''
+set -eu
+pin=$(sed -n 's/.*mise_version="${MISE_VERSION:-\([^}]*\)}".*/\1/p' bin/mise)
+min=$(sed -n 's/^min_version = "\(.*\)"$/\1/p' mise.toml)
+if [ -z "$pin" ]; then
+  echo "cannot read the pinned version from bin/mise → run: mise run mise:update" >&2
+  exit 1
+fi
+fail=0
+if [ "$min" != "$pin" ]; then
+  echo "min_version ($min) != bin/mise pin ($pin) → run: mise run mise:update" >&2
+  fail=1
+fi
+# The launcher for one version never changes, so download it once per pin.
+cache="${XDG_CACHE_HOME:-$HOME/.cache}/typescript-bootstrap/mise-launcher-$pin"
+generate() {
+  mkdir -p "$(dirname "$cache")"
+  # A unique temp file, so parallel runs never read a half-written cache.
+  part=$(mktemp "$cache.XXXXXX")
+  # Unset the overrides so bin/mise runs the pinned mise, not another version.
+  env -u MISE_VERSION -u MISE_INSTALL_PATH ./bin/mise generate install-script --version "$pin" --write "$part" >/dev/null
+  mv -f "$part" "$cache"
+}
+if [ ! -f "$cache" ]; then generate; fi
+# On a difference, download again once: a damaged cache must not blame bin/mise.
+if ! cmp -s "$cache" bin/mise; then generate; fi
+if ! cmp -s "$cache" bin/mise; then
+  echo "bin/mise differs from the generated launcher for $pin (hand edit?) → run: mise run mise:update" >&2
+  fail=1
+fi
+exit "$fail"
+'''
+
+# ---------------------------------------------------------------- fix
+# Safe fixes only, one tool at a time, so no two tools write one file at once.
+# The formatters run last, after the tools that change text.
+
+[tasks.fix]
+description = "Apply every safe automatic fix"
+run = '''
+status=0
+agnix --fix-safe --target claude-code . || status=1
+typos --hidden --exclude .git --exclude bin/mise --exclude pnpm-lock.yaml --write-changes || status=1
+zizmor --offline --fix=safe . || status=1
+pnpm exec oxlint --fix || status=1
+rumdl fmt --no-cache . || status=1
+tombi format || status=1
+pnpm exec oxfmt . || status=1
+exit "$status"
+'''
+
+# ---------------------------------------------------------------- generate
+
+[tasks.generate]
+description = "Generate the API routes, validators, handler stubs and web client from specs/"
+# Orval rewrites the imports of the handlers, so format them again.
+run = '''
+set -eu
+root="${GENERATE_ROOT:-.}"
+pnpm exec tsp compile "$root/specs" --config specs/tspconfig.yaml --output-dir "$root/specs"
+pnpm exec orval
+pnpm exec oxfmt --config .oxfmtrc.jsonc "$root/apps/api/src/handlers"
+'''
+
+# ---------------------------------------------------------------- new
+
+[tasks."new:module"]
+description = "Generate the packages of a new business module from templates/module (Copier)"
+usage = '''
+arg "<name>" help="The business term, in lowercase kebab-case, such as order-book"
+flag "--no-io" help="The module does no I/O, so it gets no adapters package"
+'''
+run = '''
+set -eu
+name="$usage_name"
+if [ -e "modules/$name" ]; then
+  echo "the module $name exists" >&2
+  exit 1
+fi
+adapters=true
+if [ "${usage_no_io:-false}" = true ]; then adapters=false; fi
+copier copy --quiet --defaults --data name="$name" --data adapters="$adapters" templates/module "modules/$name"
+pnpm install --no-frozen-lockfile
+'''
+
+# ---------------------------------------------------------------- harness
+
+[tasks."harness:update"]
+description = "Merge the latest typescript-bootstrap harness into this app repo (Copier)"
+# Only an app repo has .copier-answers.yml. It follows main of typescript-bootstrap:
+# main is protected, so every commit there passed the checks. A file changed
+# on both sides gets inline conflict markers, and git diff --check finds them.
+run = '''
+set -eu
+if [ ! -f .copier-answers.yml ]; then
+  echo "harness:update runs only in an app repo made from typescript-bootstrap" >&2
+  exit 1
+fi
+copier update --vcs-ref HEAD --defaults --conflict inline
+git diff --check
+'''
+
+# ---------------------------------------------------------------- mise
+
+[tasks."mise:update"]
+description = "Update global mise, re-pin bin/mise and min_version to it"
+run = '''
+set -eu
+if ! command -v mise >/dev/null 2>&1; then
+  echo "mise:update needs a global mise install (see mise.jdx.dev)" >&2
+  exit 1
+fi
+# A package-manager install (Homebrew, apt) refuses self-update; pin the version it has.
+if ! mise self-update --yes; then
+  echo "self-update failed; update mise with your package manager to get a newer pin" >&2
+fi
+mise generate install-script --write
+pin=$(sed -n 's/.*mise_version="${MISE_VERSION:-\([^}]*\)}".*/\1/p' bin/mise)
+mise config set --file mise.toml min_version "$pin"
+echo "pinned mise $pin; commit bin/mise and mise.toml"
+'''
+
+# ---------------------------------------------------------------- ci
+
+[tasks."ci:harness"]
+description = "Fail a pull request that changes the harness without the harness-approved label"
+run = '''
+set -eu
+: "${BASE_SHA:?}" "${HEAD_SHA:?}" "${APPROVED:?}" "${PR_NUMBER:?}"
+# The harness: files that steer Claude or decide what the checks enforce.
+harness() {
+  git diff --name-only "$@" | while IFS= read -r f; do
+    case "$f" in
+      CLAUDE.md | */CLAUDE.md | CLAUDE.local.md | .claude/* | .github/* | bin/* | .gitignore | \
+        mise.toml | mise.*.toml | .mise.toml | .mise/* | .config/* | .tool-versions | \
+        tombi.toml | rumdl.toml | .rumdl.toml | typos.toml | _typos.toml | .typos.toml | \
+        .agnix.toml | zizmor.yml | lychee.toml | osv-scanner.toml | */osv-scanner.toml | \
+        package.json | pnpm-workspace.yaml | .npmrc | */.npmrc | .pnpmfile.* | \
+        tsconfig*.json | */tsconfig*.json | vitest.config.* | */vitest.config.* | \
+        .oxlintrc.json* | */.oxlintrc.json* | oxlint.config.* | */oxlint.config.* | \
+        .oxfmtrc.json* | */.oxfmtrc.json* | .prettierignore | .eslintignore | \
+        .dependency-cruiser* | knip.* | orval.config.* | specs/tspconfig.yaml | templates/* | \
+        copier.yml | .copier-answers.yml | *.jinja)
+        echo "$f" ;;
+    esac
+  done
+}
+# Print the result. In CI, also show it in the run summary and in one pull
+# request comment that each run updates.
+marker='<!-- harness-check -->'
+report() {
+  body=$(printf '%s\n### Harness check\n\n%s\n' "$marker" "$1")
+  if [ -n "$changed" ]; then
+    body=$(printf '%s\n\nChanged harness files:\n\n%s\n' "$body" "$(echo "$changed" | sed 's/.*/- `&`/')")
+  fi
+  echo "$body"
+  if [ "${GITHUB_ACTIONS:-}" != true ]; then return; fi
+  echo "$body" >> "$GITHUB_STEP_SUMMARY"
+  # Find this check's own comment by its marker, so other bot comments stay as they are.
+  id=$(gh api --paginate "repos/$GH_REPO/issues/$PR_NUMBER/comments" \
+    --jq ".[] | select(.user.login == \"github-actions[bot]\" and (.body | startswith(\"$marker\"))) | .id" | head -n 1) || id=""
+  if [ -n "$id" ]; then
+    gh api -X PATCH "repos/$GH_REPO/issues/comments/$id" -f body="$body" >/dev/null || echo "Could not update the pull request comment." >&2
+  elif [ -n "$changed" ]; then
+    gh api -X POST "repos/$GH_REPO/issues/$PR_NUMBER/comments" -f body="$body" >/dev/null || echo "Could not write the pull request comment." >&2
+  fi
+}
+changed=$(harness "$BASE_SHA...$HEAD_SHA")
+if [ -z "$changed" ]; then
+  report "✅ This pull request does not change the harness."
+  exit 0
+fi
+# An approval covers only the commits the user saw. A push that changes the harness again drops it.
+dropped=false
+if [ "$APPROVED" = true ] && [ -n "${BEFORE_SHA:-}" ]; then
+  if ! git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null || [ -n "$(harness "$BEFORE_SHA" "$HEAD_SHA")" ]; then
+    gh pr edit "$PR_NUMBER" --remove-label harness-approved
+    APPROVED=false
+    dropped=true
+  fi
+fi
+if [ "$APPROVED" = true ]; then
+  report "✅ The user approved the harness changes with the \`harness-approved\` label."
+  exit 0
+fi
+if [ "$dropped" = true ]; then
+  report "❌ A new push changed the harness again, so this check removed the approval. To approve the new changes, add the \`harness-approved\` label again."
+else
+  report "❌ This pull request changes the harness. To approve it, add the \`harness-approved\` label."
+fi
+echo "::error::The harness changes need the harness-approved label."
+exit 1
+'''

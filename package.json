@@ -1,0 +1,23 @@
+{
+  "name": "app",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "catalog:",
+    "@types/node": "catalog:",
+    "@typespec/compiler": "catalog:",
+    "@typespec/http": "catalog:",
+    "@typespec/openapi3": "catalog:",
+    "@vitest/coverage-istanbul": "catalog:",
+    "dependency-cruiser": "catalog:",
+    "eslint-plugin-better-tailwindcss": "catalog:",
+    "knip": "catalog:",
+    "orval": "catalog:",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
+    "oxlint-tsgolint": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

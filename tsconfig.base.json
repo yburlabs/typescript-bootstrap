@@ -1,0 +1,27 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noUncheckedIndexedAccess": true,
+    "noUncheckedSideEffectImports": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "module": "esnext",
+    // A new package has an index.ts with no export yet.
+    "moduleDetection": "force",
+    "moduleResolution": "bundler",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "target": "es2024",
+    "verbatimModuleSyntax": true,
+    // No DOM, Node or Workers types unless a package asks for them, so code
+    // in a pure package cannot reach fetch, process or a timer.
+    "lib": ["es2024"],
+    "types": []
+  }
+}

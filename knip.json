@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "ignore": ["**/generated/**"],
+  "ignoreDependencies": ["@typespec/http", "@typespec/openapi3"],
+  "workspaces": {
+    ".": {
+      "entry": [".dependency-cruiser.resolve.cjs"]
+    },
+    "apps/web": {
+      "entry": ["src/components/ui/**/*.tsx"]
+    }
+  }
+}

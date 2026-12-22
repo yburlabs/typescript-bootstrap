@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 100,
+  // rumdl formats Markdown and tombi formats TOML. Copier writes its own answers file.
+  "ignorePatterns": [
+    "**/*.md",
+    "**/*.toml",
+    "**/generated/**",
+    "specs/openapi.yaml",
+    "pnpm-lock.yaml",
+    ".copier-answers.yml",
+  ],
+}

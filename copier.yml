@@ -1,0 +1,15 @@
+# Copier settings: a new app repo is a copy of this repo, and
+# `mise run harness:update` merges later changes into it.
+# Rules: .claude/skills/app-repo/SKILL.md.
+
+_min_copier_version: "9.19.1"
+
+# This list replaces the Copier defaults, so it repeats the ones that matter.
+# A leading slash keeps templates/module/copier.yml in app repos. README.md
+# explains typescript-bootstrap to people, so app repos do not get it.
+_exclude:
+  - /copier.yml
+  - /README.md
+  - .git
+  - .DS_Store
+  - node_modules

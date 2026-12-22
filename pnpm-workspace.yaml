@@ -1,0 +1,60 @@
+# A module package is only one of these 3 kinds. Rules: .claude/rules/architecture.md.
+packages:
+  - apps/*
+  - modules/*/contract
+  - modules/*/core
+  - modules/*/adapters
+
+# Every version lives here, exact. A package.json says "catalog:".
+catalog:
+  "@cloudflare/vitest-plugin": 1.11.3
+  "@cloudflare/workers-types": 5.20261214.1
+  "@hono/zod-validator": 0.9.1
+  "@tailwindcss/vite": 4.3.5
+  "@tanstack/react-query": 5.108.7
+  "@testing-library/react": 16.3.3
+  "@types/node": 26.6.11
+  "@types/react": 19.3.4
+  "@types/react-dom": 19.3.0
+  "@typespec/compiler": 1.19.0
+  "@typespec/http": 1.19.0
+  "@typespec/openapi3": 1.19.0
+  "@vitejs/plugin-react": 6.3.1
+  "@vitest/coverage-istanbul": 5.1.2
+  class-variance-authority: 0.7.1
+  clsx: 2.1.1
+  dependency-cruiser: 18.9.1
+  eslint-plugin-better-tailwindcss: 4.12.0
+  happy-dom: 21.0.4
+  hono: 5.0.3
+  knip: 6.56.0
+  orval: 8.53.0
+  oxfmt: 0.83.0
+  oxlint: 1.98.0
+  oxlint-tsgolint: 7.0.2009
+  react: 19.3.1
+  react-dom: 19.3.1
+  tailwind-merge: 3.7.3
+  tailwindcss: 4.3.5
+  typescript: 7.0.2
+  vite: 8.4.3
+  vitest: 5.1.2
+  wrangler: 4.173.1
+  zod: 4.6.7
+catalogMode: strict
+
+# A release must be 7 days old: most hijacked releases are found sooner.
+minimumReleaseAge: 10080
+# A task fails with a clear message when node_modules is older than the lockfile.
+verifyDepsBeforeRun: error
+# Only these packages may run an install script.
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+# dependency-cruiser cannot read .ts files with TypeScript 7.0, and then it finds nothing and passes.
+# Remove this when the catalog has TypeScript 7.1 or later.
+packageExtensions:
+  dependency-cruiser:
+    dependencies:
+      typescript: 5.9.3

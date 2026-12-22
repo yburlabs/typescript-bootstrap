@@ -1,0 +1,6 @@
+{
+  // A pure package: no types of a runtime, so its code cannot do I/O.
+  "extends": "../../../tsconfig.base.json",
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}

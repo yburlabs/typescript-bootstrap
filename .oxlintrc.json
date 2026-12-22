@@ -1,0 +1,125 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "import",
+    "promise",
+    "react",
+    "jsx-a11y",
+    "vitest"
+  ],
+  "jsPlugins": ["eslint-plugin-better-tailwindcss"],
+  "ignorePatterns": ["**/generated/**"],
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "settings": {
+    "better-tailwindcss": { "entryPoint": "apps/web/src/styles/tokens.css" }
+  },
+  // Whole categories first, then single picks from "restriction" and "style",
+  // which are never enabled as a whole.
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "error",
+    "perf": "error"
+  },
+  "rules": {
+    "complexity": ["error", 15],
+    "max-depth": ["error", 4],
+    "max-lines-per-function": [
+      "error",
+      { "max": 80, "skipBlankLines": true, "skipComments": true }
+    ],
+    // Workers Logs keeps console.error.
+    "no-console": ["error", { "allow": ["error"] }],
+    "no-warning-comments": "error",
+    "import/no-cycle": "error",
+    "typescript/consistent-type-imports": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/no-unsafe-type-assertion": "error",
+    "typescript/switch-exhaustiveness-check": "error",
+    "unicorn/filename-case": ["error", { "case": "kebabCase" }],
+    "unicorn/no-abusive-eslint-disable": "error",
+    // A style sheet has no export.
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    // React props and library types are mutable, so this rule rejects every component.
+    "typescript/prefer-readonly-parameter-types": "off",
+    // The new JSX transform needs no React import.
+    "react/react-in-jsx-scope": "off"
+  },
+  "overrides": [
+    {
+      // The config files of dependency-cruiser are CommonJS, and require has no type.
+      "files": ["*.cjs"],
+      "rules": {
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off"
+      }
+    },
+    {
+      // Orval writes the handlers: it names each file after its operation, and it uses
+      // createHandlers, which Hono 5 deprecates.
+      "files": ["apps/api/src/handlers/**"],
+      "rules": { "typescript/no-deprecated": "off", "unicorn/filename-case": "off" }
+    },
+    {
+      // A new package has an index.ts with only its doc comment.
+      "files": ["modules/*/*/src/index.ts"],
+      "rules": { "unicorn/no-empty-file": "off" }
+    },
+    {
+      // Pure packages. tsc already hides fetch, process and timers from them;
+      // these globals are part of the language, so only a lint rule can ban them.
+      "files": ["modules/*/contract/**", "modules/*/core/**"],
+      "rules": {
+        "no-restricted-properties": [
+          "error",
+          { "object": "Date", "property": "now", "message": "Use a clock port." },
+          { "object": "Math", "property": "random", "message": "Use a port for random values." }
+        ],
+        "no-restricted-globals": [
+          "error",
+          {
+            "name": "Date",
+            "message": "Use a clock port. Keep a time as a number or an ISO string."
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/**/*.tsx"],
+      "rules": {
+        "better-tailwindcss/no-unknown-classes": "error",
+        "better-tailwindcss/no-conflicting-classes": "error",
+        "better-tailwindcss/no-restricted-classes": [
+          "error",
+          {
+            "restrict": [
+              { "pattern": "\\[.+\\]", "message": "Use a class of the theme, or add a token." }
+            ]
+          }
+        ],
+        "react/forbid-dom-props": ["error", { "forbid": ["style"] }],
+        "react/forbid-component-props": ["error", { "forbid": ["style"] }],
+        "react/forbid-elements": [
+          "error",
+          { "forbid": ["button", "dialog", "input", "select", "table", "textarea"] }
+        ]
+      }
+    },
+    {
+      // The shadcn parts are the only place for raw elements and arbitrary values.
+      "files": ["apps/web/src/components/ui/**"],
+      "rules": {
+        "better-tailwindcss/no-restricted-classes": "off",
+        "react/forbid-elements": "off",
+        // A part gets its content from the screen through props.
+        "jsx-a11y/heading-has-content": "off"
+      }
+    }
+  ]
+}
