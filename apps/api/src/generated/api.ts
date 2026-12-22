@@ -5,20 +5,4 @@
  * The HTTP API of the product. Every request and response type starts here.
  * OpenAPI spec version: 0.0.0
  */
-import {
-  Hono
-} from 'hono';
 
-
-import { healthHandlers } from '../handlers/health';
-
-const app = new Hono()
-/**
- * Tells a monitor that the API answers.
- */
-
-  .get('/api/health', ...healthHandlers)
-
-;
-
-export default app;

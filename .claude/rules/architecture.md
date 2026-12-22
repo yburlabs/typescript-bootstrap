@@ -10,7 +10,7 @@ together.
 | Folder | What it holds |
 | --- | --- |
 | `specs` | The HTTP API in TypeSpec, the source of every request and response type |
-| `apps/api` | The API: a Hono app on Cloudflare Workers |
+| `apps/api` | The API: a Hono app on Node |
 | `apps/web` | The web app: React, Vite and Tailwind |
 | `modules/<module>` | One business capability |
 
@@ -53,8 +53,9 @@ A contract and a core are pure: they have no I/O.
 
 ## The API app
 
-`apps/api/src/app.ts` is the composition root: it builds the adapters and
-gives them to the use cases. `.claude/rules/api.md` has the rules.
+`apps/api/src/adapters.ts` builds each adapter once, from `process.env`. The
+handlers import the adapters from it and give them to the use cases. The
+first adapter creates the file. `.claude/rules/api.md` has the rules.
 
 ## The web app
 
@@ -67,8 +68,7 @@ gives them to the use cases. `.claude/rules/api.md` has the rules.
 ## Tests
 
 - Put a test next to the file that it tests, as `<file>.test.ts`.
-- The tests of `apps/api` run in workerd, the tests of `apps/web` in
-  happy-dom, and the tests of modules in Node.
+- The tests of `apps/web` run in happy-dom, all other tests in Node.
 - Keep `main.ts` and `main.tsx` to the start of the app. The coverage gate
   does not measure them.
 - Test a use case with a fake port, not with a mock of a module.

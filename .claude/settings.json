@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "deny": [
-      "Read(./.env)",
-      "Read(./.env.*)",
+      "Read(./**/.env)",
+      "Read(./**/.env.*)",
       "Read(./**/*.pem)",
       "Read(./**/*.key)",
       "Read(~/.ssh/**)",
@@ -11,8 +11,7 @@
       "Read(~/.config/gh/**)",
       "Read(~/.gnupg/**)",
       "Read(~/.netrc)",
-      "Read(~/.npmrc)",
-      "Read(./**/.dev.vars)"
+      "Read(~/.npmrc)"
     ]
   }
 }

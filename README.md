@@ -3,7 +3,7 @@
 `typescript-bootstrap` is the template for TypeScript app repos. Claude Code
 creates each app as its own GitHub repo from this template. The app repo
 gets the rules, skills, checks, tool configs and CI of this repo. It starts
-with a small API and a small web app that run on Cloudflare Workers.
+with a small API and a small web app that run on Node.
 
 ## What you need
 
@@ -35,6 +35,9 @@ Claude then does these steps:
 3. Write the task.
 
 To see the app, run `./bin/mise run dev` and open <http://localhost:5173>.
+To run it as in production, run `./bin/mise run start` and open
+<http://localhost:3000>. The template does not choose a host: any host that
+runs Node can run the app.
 
 Claude makes each change on a branch and opens a pull request. You merge
 each pull request. If a pull request changes the harness, add the

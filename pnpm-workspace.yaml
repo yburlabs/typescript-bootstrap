@@ -7,8 +7,7 @@ packages:
 
 # Every version lives here, exact. A package.json says "catalog:".
 catalog:
-  "@cloudflare/vitest-plugin": 1.11.3
-  "@cloudflare/workers-types": 5.20261214.1
+  "@hono/node-server": 2.1.13
   "@hono/zod-validator": 0.9.1
   "@tailwindcss/vite": 4.3.5
   "@tanstack/react-query": 5.108.7
@@ -20,7 +19,7 @@ catalog:
   "@typespec/http": 1.19.0
   "@typespec/openapi3": 1.19.0
   "@vitejs/plugin-react": 6.3.1
-  "@vitest/coverage-istanbul": 5.1.2
+  "@vitest/coverage-v8": 5.1.2
   class-variance-authority: 0.7.1
   clsx: 2.1.1
   dependency-cruiser: 18.9.1
@@ -39,7 +38,6 @@ catalog:
   typescript: 7.0.2
   vite: 8.4.3
   vitest: 5.1.2
-  wrangler: 4.173.1
   zod: 4.6.7
 catalogMode: strict
 
@@ -50,7 +48,6 @@ verifyDepsBeforeRun: error
 # Only these packages may run an install script.
 allowBuilds:
   esbuild: true
-  workerd: true
 
 # dependency-cruiser cannot read .ts files with TypeScript 7.0, and then it finds nothing and passes.
 # Remove this when the catalog has TypeScript 7.1 or later.

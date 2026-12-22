@@ -5,6 +5,6 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { tsconfigPaths: true },
-  // wrangler dev serves the API on its default port.
-  server: { proxy: { "/api": "http://localhost:8787" } },
+  // The API (apps/api) runs on this port.
+  server: { proxy: { "/api": "http://localhost:3000" } },
 });

@@ -7,6 +7,13 @@ using TypeSpec.Http;
 @route("/api")
 namespace App;
 
+/** The body of every error answer. */
+@error
+model Problem {
+  /** What went wrong, for the caller. */
+  message: string;
+}
+
 /** The state of the API. */
 model Health {
   status: "ok";
@@ -15,4 +22,4 @@ model Health {
 /** Tells a monitor that the API answers. */
 @route("/health")
 @get
-op health(): Health;
+op health(): Health | Problem;
