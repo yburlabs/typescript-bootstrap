@@ -12,7 +12,7 @@ catalog:
   "@tailwindcss/vite": 4.3.5
   "@tanstack/react-query": 5.108.7
   "@testing-library/react": 16.3.3
-  "@types/node": 26.6.11
+  "@types/node": 26.6.12
   "@types/react": 19.3.4
   "@types/react-dom": 19.3.0
   "@typespec/compiler": 1.19.0
@@ -36,7 +36,7 @@ catalog:
   tailwind-merge: 3.7.3
   tailwindcss: 4.3.5
   typescript: 7.0.2
-  vite: 8.4.3
+  vite: 8.4.4
   vitest: 5.1.2
   zod: 4.6.7
 catalogMode: strict
